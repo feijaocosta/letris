@@ -176,3 +176,56 @@ export const keruxPedidos = (page: Page) =>
 /** Troca o modo do Kerux só neste teste (gancho do build E2E, ver lib/kerux.ts). */
 export const modoKerux = (page: Page, modo: 'principal' | 'fallback') =>
   page.addInitScript(m => { (window as any).__letrisKeruxModo = m; }, modo);
+
+/**
+ * Simula o script do Google (adsbygoogle.js) carregado, como no site.
+ * - `intervalo`: o que o adBreak responde: 'silencio' (nada, como a conta
+ *   ainda não liberada para jogos H5), 'semAnuncio' (noAdPreloaded),
+ *   'limite' (frequencyCapped) ou 'mostra' (beforeAd + viewed);
+ * - `banner`: 'vazio' (data-ad-status="unfilled"), 'cheio' ("filled") ou
+ *   'silencio' (não marca nada).
+ * Registra em window.__google os pedidos ('next:<nome>', 'banner').
+ */
+export async function simularGoogle(
+  page: Page,
+  { intervalo = 'silencio', banner = 'vazio' }: { intervalo?: 'silencio' | 'semAnuncio' | 'limite' | 'mostra'; banner?: 'vazio' | 'cheio' | 'silencio' } = {},
+) {
+  const js = `(function () {
+    var INTERVALO = ${JSON.stringify(intervalo)}, BANNER = ${JSON.stringify(banner)};
+    var q = window.adsbygoogle || [];
+    window.__google = { pedidos: [] };
+    function handle(o) {
+      if (!o || typeof o !== 'object') return;
+      if (o.type) {
+        window.__google.pedidos.push(o.type + ':' + o.name);
+        if (INTERVALO === 'silencio') return;
+        setTimeout(function () {
+          if (INTERVALO === 'mostra') {
+            if (o.beforeAd) o.beforeAd();
+            if (o.afterAd) o.afterAd();
+            if (o.adBreakDone) o.adBreakDone({ breakType: o.type, breakName: o.name, breakStatus: 'viewed' });
+          } else if (o.adBreakDone) {
+            o.adBreakDone({ breakType: o.type, breakName: o.name, breakStatus: INTERVALO === 'limite' ? 'frequencyCapped' : 'noAdPreloaded' });
+          }
+        }, 50);
+        return;
+      }
+      if (o.preloadAdBreaks || o.sound) return; // adConfig
+      window.__google.pedidos.push('banner');
+      var ins = document.querySelector('ins.adsbygoogle:not([data-ad-status])');
+      if (!ins || BANNER === 'silencio') return;
+      setTimeout(function () { ins.setAttribute('data-ad-status', BANNER === 'cheio' ? 'filled' : 'unfilled'); }, 50);
+    }
+    var antes = q.slice();
+    q.push = function () { for (var i = 0; i < arguments.length; i++) handle(arguments[i]); return 0; };
+    q.loaded = true;
+    window.adsbygoogle = q;
+    antes.forEach(handle);
+  })();`;
+  await page.route(url => url.hostname === 'pagead2.googlesyndication.com' && url.pathname.endsWith('/adsbygoogle.js'),
+    route => route.fulfill({ contentType: 'application/javascript', body: js }));
+}
+
+/** O que o jogo pediu ao Google simulado. */
+export const googlePedidos = (page: Page) =>
+  page.evaluate(() => ((window as any).__google?.pedidos ?? []) as string[]);
