@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ADS, KERUX, adsEnabled } from '../config/ads';
-import { fillBanner } from '../lib/ads';
+import { bannerFilled, bannerUnfilled, fillBanner, googleAvailable } from '../lib/ads';
 import { keruxBanner, keruxModo } from '../lib/kerux';
 import { useI18n } from '../lib/i18n';
 
@@ -9,7 +9,9 @@ import { useI18n } from '../lib/i18n';
 // Kerux fallback:
 // 1. Se o AdSense preencher o bloco, mostra o anúncio dele.
 // 2. Se não preencher (conta em revisão, sem anúncio, bloqueador, offline),
-//    chama o Kerux Ads (campanhas próprias; a Vitrine é a peça da casa).
+//    chama o Kerux Ads (campanhas próprias; a Vitrine é a peça da casa) e
+//    pausa o banner do Google por um tempo (ADS.pausaGoogleMin.banner).
+// 3. Com o Google em pausa (ou o script dele bloqueado), vai direto ao Kerux.
 // Sem nenhum dos dois, o espaço reservado (ou nada).
 //
 // O <ins> do AdSense fica sempre montado (invisível e sem receber toques
@@ -24,7 +26,9 @@ export function AdBanner() {
   const filled = useRef(false);
   const insRef = useRef<HTMLModElement>(null);
   const keruxRef = useRef<HTMLDivElement>(null);
-  const live = adsEnabled && ADS.bannerSlot !== '' && keruxModo() !== 'principal';
+  // Decide uma vez por banner: com o Google em pausa, nem monta o bloco dele
+  const [live] = useState(() => adsEnabled && keruxModo() !== 'principal' && googleAvailable('banner'));
+  const timedOut = useRef(false);
   const [status, setStatus] = useState<Status>(live ? 'pending' : 'unfilled');
   const [kerux, setKerux] = useState<Kerux>(KERUX ? 'idle' : 'none');
   const { t, lang } = useI18n();
@@ -42,7 +46,10 @@ export function AdBanner() {
     const observer = new MutationObserver(check);
     observer.observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
     // Script bloqueado ou lento: desiste e chama o Kerux
-    const timeout = setTimeout(() => setStatus(s => (s === 'pending' ? 'unfilled' : s)), ADS.bannerTimeoutMs);
+    const timeout = setTimeout(() => setStatus(s => {
+      if (s === 'pending') timedOut.current = true;
+      return s === 'pending' ? 'unfilled' : s;
+    }), ADS.bannerTimeoutMs);
 
     // ref evita pedir o mesmo anúncio duas vezes (StrictMode monta duas vezes)
     if (!filled.current) {
@@ -56,6 +63,13 @@ export function AdBanner() {
       clearTimeout(timeout);
     };
   }, [live]);
+
+  // Resultado do Google: métrica e, se ficou vazio, pausa o banner dele
+  useEffect(() => {
+    if (!live || status === 'pending') return;
+    if (status === 'filled') bannerFilled();
+    else bannerUnfilled(timedOut.current);
+  }, [live, status]);
 
   // AdSense sem anúncio: pede uma vez ao Kerux
   useEffect(() => {

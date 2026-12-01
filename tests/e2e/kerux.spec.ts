@@ -1,11 +1,13 @@
 import type { Page } from '@playwright/test';
-import { test, expect, startGame, state, setPiece, setBoard, setLevelWords, drop, LIST, simularKerux, keruxPedidos, modoKerux } from './helpers';
-import { KERUX } from '../../config/ads';
+import { test, expect, startGame, state, setPiece, setBoard, setLevelWords, drop, LIST, simularKerux, keruxPedidos, modoKerux, simularGoogle, googlePedidos } from './helpers';
+import { ADS, KERUX } from '../../config/ads';
 
 // Kerux Ads no Letris (PR #26). Dois modos (config/ads.ts):
-// - principal (atual): o Kerux entrega direto, sem esperar o Google;
-// - fallback: o Google tenta antes e o Kerux entra quando ele não tem anúncio.
-// Nos testes o Google está bloqueado, então ele nunca tem anúncio.
+// - fallback (atual, PR #33): o Google tenta antes e o Kerux entra quando ele
+//   não tem anúncio; sem anúncio do Google, o jogo pausa o Google por um tempo;
+// - principal: o Kerux entrega direto, sem chamar o Google.
+// Nos testes o Google está bloqueado (script que não carrega), a menos que o
+// teste use simularGoogle().
 // O intervalo entre telas cheias é cadastrado no Kerux (posição), não no jogo.
 
 // Tempo do AdSense desistir (4 s) + do sdk.js do Kerux desistir (3 s)
@@ -27,11 +29,16 @@ async function bateMeta(page: Page) {
   await drop(page);
 }
 
-test('o jogo começa com o Kerux como anúncio principal', () => {
-  expect(KERUX?.modo).toBe('principal');
+test('o Google tenta antes e o Kerux entra quando ele não tem anúncio (PR #33)', () => {
+  expect(KERUX?.modo).toBe('fallback');
+  expect(ADS.pausaGoogleMin).toEqual({ silencio: 300, semAnuncio: 60, banner: 60 });
 });
 
 test.describe('Kerux principal (sem esperar o Google)', () => {
+  test.beforeEach(async ({ page }) => {
+    await modoKerux(page, 'principal');
+  });
+
   test('banner: Kerux na hora, sem o bloco do AdSense, com a configuração do jogo', async ({ page }) => {
     await simularKerux(page);
     await gameOver(page);
@@ -110,6 +117,115 @@ test.describe('Kerux principal (sem esperar o Google)', () => {
   }
 });
 
+/** Pausa do Google guardada no aparelho (lib/ads.ts) */
+const pausa = (page: Page, chave: 'googlePause' | 'googleBannerPause') =>
+  page.evaluate(k => JSON.parse(localStorage.getItem(`letris:${k}`) ?? 'null'), chave) as Promise<{ until: number; reason: string } | null>;
+
+/** Minutos que faltam na pausa */
+const minutos = (p: { until: number } | null) => (p ? Math.round((p.until - Date.now()) / 60_000) : 0);
+
+const eventos = (page: Page) =>
+  page.evaluate(() => (window.dataLayer ?? []).map(a => Array.from(a as ArrayLike<unknown>))
+    .filter(a => a[0] === 'event' && a[1] === 'ad_google_result').map(a => a[2] as Record<string, unknown>));
+
+test.describe('Kerux fallback: o Google tenta antes, com pausa quando não tem anúncio (PR #33)', () => {
+  test.use({ consent: 'granted' });
+  test.beforeEach(async ({ page }) => {
+    await simularKerux(page);
+  });
+
+  test('intervalo: Google em silêncio (conta não liberada) → Kerux depois de 3 s e pausa de 5 h', async ({ page }) => {
+    await simularGoogle(page, { intervalo: 'silencio' });
+    await bateMeta(page);
+    const telaCheia = page.locator('[data-kerux-tela-cheia]');
+    await expect(telaCheia.getByRole('img', { name: `Kerux ${KERUX!.posicoes.telaCheia}` })).toBeVisible({ timeout: 8_000 });
+    expect(await googlePedidos(page)).toEqual(['next:fim-de-nivel']);
+    const p = await pausa(page, 'googlePause');
+    expect(p?.reason).toBe('silence');
+    expect(minutos(p)).toBe(300);
+    expect(await eventos(page)).toContainEqual(expect.objectContaining({ format: 'adBreak', placement: 'fim-de-nivel', result: 'silence' }));
+  });
+
+  test('intervalo: Google sem anúncio → Kerux na hora e pausa de 1 h', async ({ page }) => {
+    await simularGoogle(page, { intervalo: 'semAnuncio' });
+    await bateMeta(page);
+    await expect(page.locator('[data-kerux-tela-cheia] [data-kerux]')).toBeVisible({ timeout: 4_000 });
+    const p = await pausa(page, 'googlePause');
+    expect(p?.reason).toBe('noAdPreloaded');
+    expect(minutos(p)).toBe(60);
+    expect(await eventos(page)).toContainEqual(expect.objectContaining({ result: 'no_ad', status: 'noAdPreloaded' }));
+  });
+
+  test('intervalo: limite de frequência do Google → Kerux, sem pausa', async ({ page }) => {
+    await simularGoogle(page, { intervalo: 'limite' });
+    await bateMeta(page);
+    await expect(page.locator('[data-kerux-tela-cheia] [data-kerux]')).toBeVisible({ timeout: 4_000 });
+    expect(await pausa(page, 'googlePause')).toBeNull();
+    expect(await eventos(page)).toContainEqual(expect.objectContaining({ result: 'frequency_capped' }));
+  });
+
+  test('intervalo: Google mostrou → sem Kerux e direto ao resumo', async ({ page }) => {
+    await simularGoogle(page, { intervalo: 'mostra' });
+    await bateMeta(page);
+    await expect(page.getByRole('button', { name: 'Próximo nível' })).toBeVisible({ timeout: 4_000 });
+    expect((await keruxPedidos(page))?.pedidos ?? []).not.toContain('entre-fases');
+    expect(await pausa(page, 'googlePause')).toBeNull();
+    expect(await eventos(page)).toContainEqual(expect.objectContaining({ result: 'shown', status: 'viewed' }));
+  });
+
+  test('intervalo: com o Google em pausa → nem pergunta ao Google e o Kerux entra na hora', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('letris:googlePause', JSON.stringify({ until: Date.now() + 3_600_000, reason: 'silence' })));
+    await simularGoogle(page, { intervalo: 'silencio' });
+    await bateMeta(page);
+    // Brilho (~0,9 s) + comemoração (~1,6 s), sem os 3 s de espera pelo Google
+    await expect(page.locator('[data-kerux-tela-cheia] [data-kerux]')).toBeVisible({ timeout: 4_000 });
+    expect(await googlePedidos(page)).toEqual([]);
+  });
+
+  test('intervalo: pausa vencida → volta a perguntar ao Google', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('letris:googlePause', JSON.stringify({ until: Date.now() - 1_000, reason: 'silence' })));
+    await simularGoogle(page, { intervalo: 'mostra' });
+    await bateMeta(page);
+    await expect(page.getByRole('button', { name: 'Próximo nível' })).toBeVisible({ timeout: 4_000 });
+    expect(await googlePedidos(page)).toContain('next:fim-de-nivel');
+  });
+
+  test('intervalo: script do Google bloqueado → Kerux sem esperar e sem pausa guardada', async ({ page }) => {
+    // Sem simularGoogle: o helper bloqueia o script do Google
+    await bateMeta(page);
+    await expect(page.locator('[data-kerux-tela-cheia] [data-kerux]')).toBeVisible({ timeout: 4_000 });
+    expect(await pausa(page, 'googlePause')).toBeNull();
+  });
+
+  test('banner: AdSense vazio → Kerux no lugar e pausa de 1 h no banner', async ({ page }) => {
+    await simularGoogle(page, { banner: 'vazio' });
+    await gameOver(page);
+    await expect(page.locator('ins.adsbygoogle')).toHaveCount(1);
+    await expect(page.getByTestId('kerux-banner').getByRole('img', { name: `Kerux ${KERUX!.posicoes.banner}` })).toBeVisible({ timeout: 8_000 });
+    expect((await keruxPedidos(page))?.pedidos).toContain('fim-de-fase');
+    const p = await pausa(page, 'googleBannerPause');
+    expect(p?.reason).toBe('unfilled');
+    expect(minutos(p)).toBe(60);
+  });
+
+  test('banner: com o banner do Google em pausa → sem o bloco do AdSense, Kerux na hora', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('letris:googleBannerPause', JSON.stringify({ until: Date.now() + 3_600_000, reason: 'unfilled' })));
+    await simularGoogle(page, { banner: 'vazio' });
+    await gameOver(page);
+    await expect(page.getByTestId('kerux-banner').getByRole('img', { name: `Kerux ${KERUX!.posicoes.banner}` })).toBeVisible({ timeout: 2_500 });
+    await expect(page.locator('ins.adsbygoogle')).toHaveCount(0);
+    expect(await googlePedidos(page)).not.toContain('banner');
+  });
+
+  test('banner: AdSense preenchido → anúncio do Google, sem Kerux e sem pausa', async ({ page }) => {
+    await simularGoogle(page, { banner: 'cheio' });
+    await gameOver(page);
+    await expect(page.locator('ins.adsbygoogle')).toBeVisible({ timeout: 4_000 });
+    expect((await keruxPedidos(page))?.pedidos ?? []).not.toContain('fim-de-fase');
+    expect(await pausa(page, 'googleBannerPause')).toBeNull();
+  });
+});
+
 test.describe('Kerux fallback (quando o Google for liberado)', () => {
   test.beforeEach(async ({ page }) => {
     await modoKerux(page, 'fallback');
@@ -117,6 +233,7 @@ test.describe('Kerux fallback (quando o Google for liberado)', () => {
 
   test('banner: AdSense vazio → Kerux no lugar', async ({ page }) => {
     await simularKerux(page);
+    await simularGoogle(page, { banner: 'vazio' });
     await gameOver(page);
     await expect(page.locator('ins.adsbygoogle')).toHaveCount(1);
     await expect(page.getByTestId('kerux-banner').getByRole('img', { name: `Kerux ${KERUX!.posicoes.banner}` })).toBeVisible({ timeout: 8_000 });

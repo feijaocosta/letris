@@ -35,6 +35,9 @@ export const KEYS = {
   tutorialDone: 'tutorialDone',
   /** O mesmo, no modo Encaixe */
   encaixeTutorialDone: 'tutorialDone:encaixe',
+  /** Até quando não pedir ao Google o intervalo entre rodadas / o banner (lib/ads.ts) */
+  googlePause: 'googlePause',
+  googleBannerPause: 'googleBannerPause',
 } as const;
 
 /** Já jogou este modo alguma vez (tem recorde dele em algum idioma)? */
