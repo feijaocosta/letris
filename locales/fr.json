@@ -50,7 +50,7 @@
     "line1": "Ligne !",
     "line2": "Double !",
     "line3": "Triple !",
-    "line4": "TETRIS !",
+    "line4": "Quadruple !",
     "wordAndLine": "Mot + ligne",
     "cascade": "Cascade"
   },
@@ -107,7 +107,7 @@
     "wordsExample": "MER",
     "wordsText": "Comme dans un mot mêlé : seuls les mots de la liste comptent, à l'horizontale ou à la verticale. Les plus longs valent plus.",
     "linesTitle": "Complète des lignes",
-    "linesText": "Une ligne pleine disparaît comme dans Tetris et donne des points en plus. Un mot et une ligne ensemble comptent tous les deux.",
+    "linesText": "Une ligne pleine disparaît et donne des points en plus. Un mot et une ligne ensemble comptent tous les deux.",
     "goalTitle": "Atteins l'objectif",
     "goalText": "Trouve les mots de la liste pour passer au niveau suivant. Chaque niveau apporte de nouvelles lettres et de nouveaux mots.",
     "controlsTitle": "Commandes",

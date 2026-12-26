@@ -1,13 +1,13 @@
 # LETRIS
 
-Jogo que mistura Tetris com caça-palavras: as peças caem com letras e você encaixa os blocos para formar as palavras da lista do nível. Joga-se em **português, inglês, espanhol e francês**.
+Jogo de formar palavras com blocos: as peças caem com letras e você encaixa os blocos para formar as palavras da lista do nível. Joga-se em **português, inglês, espanhol e francês**.
 
 Jogue em **https://letris.kingdomapps.net** (funciona no navegador e pode ser instalado como app no celular).
 
 ## Como jogar
 
 - **Forme palavras:** só valem as palavras da lista do nível, na horizontal ou na vertical. As maiores valem mais.
-- **Complete linhas:** linha cheia some como no Tetris e dá pontos extras. Palavra e linha juntas contam as duas.
+- **Complete linhas:** linha cheia some e dá pontos extras. Palavra e linha juntas contam as duas.
 - **Bata a meta:** encontre as palavras pedidas para passar de nível. Cada nível traz letras e palavras novas.
 - **Controles:** modo **Botões** (← ↓ →, girar e soltar) ou modo **Gestos** (deslizar move, tocar gira, arrastar ↓ acelera). No teclado: setas, espaço para soltar e P para pausar.
 - **Idioma:** pela pílula no canto da tela de entrada ou com `?lang=pt`, `?lang=en`, `?lang=es` ou `?lang=fr` no endereço. Cada idioma tem o seu recorde.

@@ -1,6 +1,6 @@
 # LETRIS — contexto para o Claude Code
 
-Jogo que mistura Tetris com formação de palavras, em português, inglês, espanhol e francês. React 18 + TypeScript + Vite 5 + Tailwind 4 + vite-plugin-pwa. Publicado em https://letris.kingdomapps.net (domínio próprio; https://feijaocosta.github.io/letris/ redireciona para ele)
+Jogo de formar palavras com blocos, em português, inglês, espanhol e francês. React 18 + TypeScript + Vite 5 + Tailwind 4 + vite-plugin-pwa. Publicado em https://letris.kingdomapps.net (domínio próprio; https://feijaocosta.github.io/letris/ redireciona para ele)
 
 ## Regras de trabalho
 - **Sempre criar um branch novo** para qualquer mudança e abrir PR para a `main`. Nunca commitar direto na `main`.
@@ -117,6 +117,7 @@ Jogo que mistura Tetris com formação de palavras, em português, inglês, espa
 - PR #14: anúncio próprio (Vitrine/WhatsApp) quando o AdSense não preenche o banner
 - PR #13: ativa AdSense (client, bloco do banner, CSP e ads.txt)
 - PR #12: layout novo (entrada, jogo, pausa, ajuda, fim de nível/jogo), modos Botões/Gestos, recordes e estrutura de anúncios
+- PR #35: o jogo deixa de citar a marca Tetris nos textos ("TETRIS!" vira "Quádruplo!" nos 4 idiomas; ajuda, README e package.json); não voltar a usar
 
 ## Pendências / ideias
 - AdSense ativo (`ca-pub-2445285097738073`, bloco 300×250 `1660743556`). Anúncios entre rodadas dependem da aprovação do H5 Games Ads (pedida à parte). O jogo já está em `'fallback'`: quando o Google liberar, os anúncios dele aparecem sozinhos (no máximo 5 h depois da última pausa de cada aparelho), sem deploy; acompanhar pelo `ad_google_result` no GA4.

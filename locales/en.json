@@ -50,7 +50,7 @@
     "line1": "Line!",
     "line2": "Double!",
     "line3": "Triple!",
-    "line4": "TETRIS!",
+    "line4": "Quadruple!",
     "wordAndLine": "Word + line",
     "cascade": "Cascade"
   },
@@ -107,7 +107,7 @@
     "wordsExample": "SUN",
     "wordsText": "Like a word search: only the words on the list count, across or down. Longer words are worth more.",
     "linesTitle": "Complete lines",
-    "linesText": "A full line disappears like in Tetris and gives extra points. A word and a line together both count.",
+    "linesText": "A full line disappears and gives extra points. A word and a line together both count.",
     "goalTitle": "Reach the goal",
     "goalText": "Find the words on the list to move up a level. Each level brings new letters and words.",
     "controlsTitle": "Controls",
