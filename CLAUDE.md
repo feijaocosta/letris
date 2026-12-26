@@ -87,6 +87,7 @@ Jogo que mistura Tetris com formação de palavras, em português, inglês, espa
 - **Banco por idioma:** carregado com `import()` antes da partida (pré-carregado na entrada); nunca ler o JSON com `fetch` (`.json` não entra no precache). Use `Array.from(palavra)` para contar/separar letras.
 
 ## Histórico
+- PR #34: título, descrição e h1 em português com o que as pessoas buscam ("jogo de formar palavras com blocos")
 - PR #33: Kerux como fallback do Google (o Google tenta antes), com pausa no Google quando ele não tem anúncio e o evento `ad_google_result`
 - PR #32: página legível para busca e AdSense (texto estático no index, metas, Open Graph, robots.txt, sitemap.xml, link "Sobre o Letris") e título sem "Tetris"
 - PR #31: tutorial e "Como jogar" do modo Encaixe; tutorial e recordes de cada modo separados
