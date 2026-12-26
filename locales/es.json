@@ -50,7 +50,7 @@
     "line1": "¡Línea!",
     "line2": "¡Doble!",
     "line3": "¡Triple!",
-    "line4": "¡TETRIS!",
+    "line4": "¡Cuádruple!",
     "wordAndLine": "Palabra + línea",
     "cascade": "Cascada"
   },
@@ -107,7 +107,7 @@
     "wordsExample": "SOL",
     "wordsText": "Como en una sopa de letras: solo valen las palabras de la lista, en horizontal o en vertical. Las más largas valen más.",
     "linesTitle": "Completa líneas",
-    "linesText": "Una línea llena desaparece como en el Tetris y da puntos extra. Palabra y línea juntas cuentan las dos.",
+    "linesText": "Una línea llena desaparece y da puntos extra. Palabra y línea juntas cuentan las dos.",
     "goalTitle": "Cumple la meta",
     "goalText": "Encuentra las palabras de la lista para subir de nivel. Cada nivel trae letras y palabras nuevas.",
     "controlsTitle": "Controles",

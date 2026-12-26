@@ -50,7 +50,7 @@
     "line1": "Linha!",
     "line2": "Duplo!",
     "line3": "Triplo!",
-    "line4": "TETRIS!",
+    "line4": "Quádruplo!",
     "wordAndLine": "Palavra + linha",
     "cascade": "Cascata"
   },
@@ -107,7 +107,7 @@
     "wordsExample": "SOL",
     "wordsText": "Como num caça-palavras: só valem as palavras da lista, na horizontal ou na vertical. As maiores valem mais.",
     "linesTitle": "Complete linhas",
-    "linesText": "Linha cheia some como no Tetris e dá pontos extras. Palavra e linha juntas contam as duas.",
+    "linesText": "Linha cheia some e dá pontos extras. Palavra e linha juntas contam as duas.",
     "goalTitle": "Bata a meta",
     "goalText": "Encontre as palavras pedidas para passar de nível. Os níveis trazem letras e palavras novas.",
     "controlsTitle": "Controles",

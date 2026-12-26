@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { translate, formatNumber } from '../../lib/i18n';
 import { ScoreSystem } from '../../components/ScoreSystem';
@@ -22,5 +23,12 @@ test('os rótulos da pontuação são chaves de texto válidas', () => {
   const { labels } = ScoreSystem.scoreClear(
     [{ word: 'RIO', repeated: true }, { word: 'SAL', repeated: false }], 4, 1, true);
   const texts = labels.map(l => translate('pt', l.key, l.vars));
-  expect(texts).toEqual(['Combo ×1,5', 'Repetida', 'TETRIS!', 'Palavra + linha', 'Cascata']);
+  expect(texts).toEqual(['Combo ×1,5', 'Repetida', 'Quádruplo!', 'Palavra + linha', 'Cascata']);
+});
+
+test('pr-35 os textos do jogo não citam a marca Tetris em nenhum idioma', () => {
+  for (const code of ['pt', 'en', 'es', 'fr']) {
+    const raw = readFileSync(`locales/${code}.json`, 'utf8');
+    expect(raw, code).not.toMatch(/\btetris\b/i);
+  }
 });
